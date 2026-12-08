@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mockup – ACME Carros</title>
+<style>
+  :root { --asphalt:#14213d; --line:#ffc20e; --paper:#eef0f3; --muted:#5b6577; font-family:'Segoe UI',system-ui,sans-serif; color:var(--asphalt); }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#d9dde4; padding:2rem 1rem 3rem; }
+  h1 { text-align:center; margin:0 0 .25rem; }
+  .sub { text-align:center; color:var(--muted); margin:0 0 2rem; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:2rem; max-width:1100px; margin:0 auto; }
+  figure { margin:0; }
+  figcaption { font-weight:700; margin-bottom:.5rem; }
+  figcaption small { display:block; font-weight:400; color:var(--muted); }
+  .screen { background:var(--paper); border:2px solid var(--asphalt); border-radius:6px; overflow:hidden; min-height:340px; }
+  .bar { background:var(--asphalt); color:#fff; padding:.7rem 1rem; border-bottom:5px solid var(--line); display:flex; justify-content:space-between; align-items:center; font-weight:700; }
+  .bar span { font-weight:400; font-size:.85rem; }
+  .body { padding:1rem; }
+  .field { background:#fff; border:2px solid #cfd4de; border-radius:4px; padding:.5rem .7rem; margin-bottom:.6rem; color:var(--muted); font-size:.9rem; }
+  .row { display:flex; gap:.5rem; flex-wrap:wrap; }
+  .row .field { flex:1 1 90px; }
+  .btn { display:inline-block; background:var(--asphalt); color:#fff; padding:.5rem 1rem; border-radius:4px; font-weight:700; font-size:.9rem; }
+  .btn.ghost { background:transparent; color:var(--asphalt); border:2px solid var(--asphalt); padding:calc(.5rem - 2px) calc(1rem - 2px); }
+  .btn.danger { background:#b3261e; }
+  table { width:100%; border-collapse:collapse; background:#fff; font-size:.82rem; }
+  th { background:var(--asphalt); color:#fff; text-align:left; padding:.45rem .6rem; font-weight:500; }
+  td { padding:.45rem .6rem; border-top:1px solid #e3e6ec; }
+  .pag { text-align:center; margin-top:.8rem; font-size:.85rem; color:var(--muted); }
+  .avatar { width:72px; height:72px; border-radius:50%; background:#c5cbd8; margin-bottom:.8rem; }
+  .note { font-size:.8rem; color:var(--muted); margin-top:.6rem; }
+  .tag { font-size:.7rem; background:var(--line); color:var(--asphalt); padding:.1rem .4rem; border-radius:3px; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>ACME Carros – Mockup das telas</h1>
+<p class="sub">Wireframes de média fidelidade que guiam as etapas 1 a 5. Cada tela indica a rota da API usada.</p>
+
+<div class="grid">
+
+<figure>
+  <figcaption>1. Login <small>POST /api/usuarios/login · Etapa de segurança (JWT)</small></figcaption>
+  <div class="screen">
+    <div class="bar">ACME Carros</div>
+    <div class="body" style="max-width:300px;margin:1.5rem auto">
+      <p style="font-weight:700;margin-top:0">Entrar na sua conta</p>
+      <div class="field">E-mail</div>
+      <div class="field">Senha</div>
+      <span class="btn">Entrar</span>
+      <p class="note">Erro: “Usuário ou senha inválidos” aparece acima do botão.</p>
+    </div>
+  </div>
+</figure>
+
+<figure>
+  <figcaption>2. Catálogo de carros <small>GET /api/carros · GET /api/carros/search · já implementada na Etapa 0</small></figcaption>
+  <div class="screen">
+    <div class="bar">ACME Carros <span>Wile E. Coyote · Sair</span></div>
+    <div class="body">
+      <div class="row"><div class="field">Modelo</div><div class="field">Fabricante</div><div class="field">País</div><span class="btn">Buscar</span><span class="btn ghost">Limpar</span></div>
+      <p class="note" style="margin:.2rem 0 .5rem">130 carros no catálogo · <span class="btn" style="padding:.2rem .6rem;font-size:.8rem">Novo carro</span> <span class="btn ghost" style="padding:.1rem .5rem;font-size:.8rem">Exportar CSV</span></p>
+      <table>
+        <tr><th>Modelo</th><th>Fabricante</th><th>País</th><th>Ano</th><th>Potência</th><th></th></tr>
+        <tr><td><b>Golf</b></td><td>Volkswagen</td><td>Alemanha</td><td>2020</td><td>150 cv</td><td>Editar · Excluir</td></tr>
+        <tr><td><b>Mustang</b></td><td>Ford</td><td>EUA</td><td>2022</td><td>450 cv</td><td>Editar · Excluir</td></tr>
+        <tr><td><b>Corolla</b></td><td>Toyota</td><td>Japão</td><td>2021</td><td>170 cv</td><td>Editar · Excluir</td></tr>
+      </table>
+      <div class="pag">Anterior · Página 1 de 13 · Próxima</div>
+    </div>
+  </div>
+</figure>
+
+<figure>
+  <figcaption>3. Formulário de carro <small>POST /api/carros · PUT /api/carros/{id} · Etapa de CRUD</small></figcaption>
+  <div class="screen">
+    <div class="bar">Novo carro <span>Voltar ao catálogo</span></div>
+    <div class="body" style="max-width:420px">
+      <div class="row"><div class="field">Modelo</div><div class="field">Fabricante</div></div>
+      <div class="row"><div class="field">País</div><div class="field">Ano</div></div>
+      <div class="row"><div class="field">Cor</div><div class="field">Cavalos de potência</div></div>
+      <span class="btn">Salvar carro</span> <span class="btn ghost">Cancelar</span>
+      <p class="note">Campos obrigatórios validados antes do envio. Ao editar, o título vira “Editar Golf”.</p>
+    </div>
+  </div>
+</figure>
+
+<figure>
+  <figcaption>4. Meu perfil <small>GET /api/usuarios/my-profile · Etapa de segurança (JWT)</small></figcaption>
+  <div class="screen">
+    <div class="bar">ACME Carros <span>Sair</span></div>
+    <div class="body">
+      <div class="avatar"></div>
+      <p style="margin:0;font-weight:700;font-size:1.1rem">Wile E. Coyote</p>
+      <p class="note" style="margin:.2rem 0">Engenheiro de Produtos</p>
+      <p class="note" style="margin:.2rem 0">wile@acme.com</p>
+      <p style="margin-top:1rem"><span class="tag">Somente leitura</span></p>
+    </div>
+  </div>
+</figure>
+
+</div>
+</body>
+</html>

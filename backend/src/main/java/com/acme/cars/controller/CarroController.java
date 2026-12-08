@@ -5,6 +5,7 @@ import com.acme.cars.model.Carro;
 import com.acme.cars.payload.CriteriaRequest;
 import com.acme.cars.service.CarroService;
 import com.acme.cars.service.CsvService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.HttpHeaders;
@@ -52,13 +53,13 @@ public class CarroController {
     }
 
     @PostMapping
-    public ResponseEntity<Carro> salvar(@RequestBody Carro carro) {
+    public ResponseEntity<Carro> salvar(@Valid @RequestBody Carro carro) {
         Carro carroSalvo = carroService.salvar(carro);
         return ResponseEntity.status(HttpStatus.CREATED).body(carroSalvo);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Carro> atualizar(@PathVariable Long id, @RequestBody Carro carroAtualizado) {
+    public ResponseEntity<Carro> atualizar(@PathVariable Long id, @Valid @RequestBody Carro carroAtualizado) {
         try {
             Carro carro = carroService.atualizar(id, carroAtualizado);
             return ResponseEntity.ok(carro);
