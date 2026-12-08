@@ -1,6 +1,7 @@
 package com.acme.cars.controller;
 
 import com.acme.cars.exception.RecursoNaoEncontradoException;
+import com.acme.cars.exception.RequisicaoInvalidaException;
 import com.acme.cars.model.Carro;
 import com.acme.cars.payload.CriteriaRequest;
 import com.acme.cars.service.CarroService;
@@ -13,7 +14,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
 import java.io.File;
+import java.net.URI;
 import java.util.List;
 import java.util.Optional;
 
@@ -39,7 +43,12 @@ public class CarroController {
                                                    @RequestHeader(value = "size", defaultValue = "10") String size) {
         HttpHeaders headers = new HttpHeaders();
         headers.add("X-Total-Count", String.valueOf(carroService.count()));
-        List<Carro> allCarros = carroService.getAllPaginado(Integer.parseInt(page), Integer.parseInt(size));
+        int pagina = Integer.parseInt(page);
+        int tamanho = Integer.parseInt(size);
+        if (pagina < 0 || tamanho < 1 || tamanho > 100) {
+            throw new RequisicaoInvalidaException("page deve ser 0 ou maior e size deve estar entre 1 e 100.");
+        }
+        List<Carro> allCarros = carroService.getAllPaginado(pagina, tamanho);
         return ResponseEntity.ok().headers(headers).body(allCarros);
     }
     @GetMapping("/{id}")
@@ -55,7 +64,9 @@ public class CarroController {
     @PostMapping
     public ResponseEntity<Carro> salvar(@Valid @RequestBody Carro carro) {
         Carro carroSalvo = carroService.salvar(carro);
-        return ResponseEntity.status(HttpStatus.CREATED).body(carroSalvo);
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}").buildAndExpand(carroSalvo.getId()).toUri();
+        return ResponseEntity.created(location).body(carroSalvo);
     }
 
     @PutMapping("/{id}")

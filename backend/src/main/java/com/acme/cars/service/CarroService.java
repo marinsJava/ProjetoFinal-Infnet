@@ -8,6 +8,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -44,7 +45,7 @@ public class CarroService {
         return carroRepository.count();
     }
     public List<Carro> getAllPaginado(int page, int size){
-        return carroRepository.findAll(PageRequest.of(page, size)).stream().toList();
+        return carroRepository.findAll(PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id"))).stream().toList();
     }
     public List<Carro> search(CriteriaRequest criteriaRequest){
         CriteriaBuilder cb = entityManager.getCriteriaBuilder();

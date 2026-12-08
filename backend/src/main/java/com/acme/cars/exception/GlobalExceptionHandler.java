@@ -32,6 +32,11 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, "Os valores de page e size devem ser números inteiros.", Map.of());
     }
 
+    @ExceptionHandler(RequisicaoInvalidaException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidRequest(RequisicaoInvalidaException ex) {
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage(), Map.of());
+    }
+
     private ResponseEntity<Map<String, Object>> build(HttpStatus status, String message, Map<String, String> errors) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("status", status.value());

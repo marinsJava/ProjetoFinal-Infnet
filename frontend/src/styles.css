@@ -58,3 +58,12 @@ button.danger { background: var(--danger); border-color: var(--danger); }
 .form-grid input[aria-invalid='true'] { border-color: var(--danger); }
 .car-form .error { margin-top: 1rem; }
 .actions { display: flex; gap: .6rem; margin-top: 1.25rem; }
+
+tbody tr.destaque td { background: #fff3c4; }
+tbody tr.destaque td:first-child { box-shadow: inset 5px 0 0 var(--line); }
+
+.car-detail { background: var(--white); padding: 1.5rem; border-radius: 4px; border-top: 5px solid var(--line); }
+.car-detail h2 { margin: 0 0 1rem; font-family: 'Barlow Condensed', sans-serif; font-size: 2.2rem; }
+.car-detail dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem 1.5rem; margin: 0; }
+.car-detail dt { color: var(--muted); font-size: .85rem; text-transform: uppercase; letter-spacing: .5px; }
+.car-detail dd { margin: .15rem 0 0; font-size: 1.15rem; font-weight: 700; }
