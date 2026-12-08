@@ -14,10 +14,10 @@ public class Usuario {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @Column(unique = true)  // E-mail único
+    @Column(unique = true)
     private String email;
     private String nome;
     private String cargo;
-    private String avatar; // URL ou caminho para o avatar do usuário
+    private String avatar;
     private String password;
 }
