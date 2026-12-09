@@ -1,6 +1,5 @@
 package com.acme.cars.controller;
 
-import com.acme.cars.exception.RecursoNaoEncontradoException;
 import com.acme.cars.exception.RequisicaoInvalidaException;
 import com.acme.cars.model.Carro;
 import com.acme.cars.payload.CriteriaRequest;
@@ -10,7 +9,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -53,12 +51,7 @@ public class CarroController {
     }
     @GetMapping("/{id}")
     public ResponseEntity<Carro> buscarPorId(@PathVariable Long id) {
-        try {
-            Carro carro = carroService.buscarPorId(id);
-            return ResponseEntity.ok(carro);
-        } catch (RecursoNaoEncontradoException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(null);
-        }
+        return ResponseEntity.ok(carroService.buscarPorId(id));
     }
 
     @PostMapping
@@ -71,22 +64,13 @@ public class CarroController {
 
     @PutMapping("/{id}")
     public ResponseEntity<Carro> atualizar(@PathVariable Long id, @Valid @RequestBody Carro carroAtualizado) {
-        try {
-            Carro carro = carroService.atualizar(id, carroAtualizado);
-            return ResponseEntity.ok(carro);
-        } catch (RecursoNaoEncontradoException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(null);
-        }
+        return ResponseEntity.ok(carroService.atualizar(id, carroAtualizado));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deletar(@PathVariable Long id) {
-        try {
-            carroService.deletar(id);
-            return ResponseEntity.noContent().build();
-        } catch (RecursoNaoEncontradoException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
+        carroService.deletar(id);
+        return ResponseEntity.noContent().build();
     }
     @GetMapping("/export-cars")
     public ResponseEntity<FileSystemResource> exportCharacters() {

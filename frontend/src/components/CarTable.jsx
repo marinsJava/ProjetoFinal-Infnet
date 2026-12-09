@@ -1,4 +1,4 @@
-export default function CarTable({ carros, destaqueId, onView, onEdit, onDelete }) {
+export default function CarTable({ carros, destaqueId, podeEditar = false, onView, onEdit, onDelete }) {
   if (carros.length === 0) {
     return <p className="empty">Nenhum carro encontrado. Tente outro modelo, fabricante ou país.</p>
   }
@@ -28,8 +28,12 @@ export default function CarTable({ carros, destaqueId, onView, onEdit, onDelete 
                 <td className="num">{carro.cavalosDePotencia} cv</td>
                 <td className="row-actions">
                   <button className="ghost small" onClick={() => onView(carro)}>Detalhes</button>
-                  <button className="ghost small" onClick={() => onEdit(carro)}>Editar</button>
-                  <button className="danger small" onClick={() => onDelete(carro)}>Excluir</button>
+                  {podeEditar && (
+                      <>
+                        <button className="ghost small" onClick={() => onEdit(carro)}>Editar</button>
+                        <button className="danger small" onClick={() => onDelete(carro)}>Excluir</button>
+                      </>
+                  )}
                 </td>
               </tr>
           ))}

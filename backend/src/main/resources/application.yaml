@@ -8,7 +8,7 @@ spring:
     password: ''
   h2:
     console:
-      enabled: true
+      enabled: false
 
   jpa:
     defer-datasource-initialization: true
@@ -20,9 +20,31 @@ spring:
         format_sql: true
   server:
     port: 8080
+
+app:
+  cors:
+    allowed-origins: http://localhost:5173,http://localhost:3000
+  security:
+    jwt:
+      secret: ${JWT_SECRET:dev-only-troque-esta-chave-em-producao-0123456789-abcdefghijklmnopqrstuvwxyz}
+      expiration-minutes: 120
+    login:
+      max-attempts: 5
+      lock-seconds: 60
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
 server:
   servlet:
     encoding:
       charset: UTF-8
       enabled: true
       force: true
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never

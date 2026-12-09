@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { validarCarro, montarCarro, LIMITES } from '../services/validation'
+import { validarCarro, montarCarro, houveAlteracao, LIMITES } from '../services/validation'
 
 const CAMPOS = [
     { nome: 'modelo', rotulo: 'Modelo', tipo: 'text' },
@@ -21,7 +21,6 @@ function valoresIniciais(carro) {
     }
 }
 
-// onSubmit(carroJson) deve lançar ApiError se o backend recusar.
 export default function CarForm({ carro, onSubmit, onCancel }) {
     const [valores, setValores] = useState(() => valoresIniciais(carro))
     const [erros, setErros] = useState({})
@@ -37,17 +36,22 @@ export default function CarForm({ carro, onSubmit, onCancel }) {
         e.preventDefault()
         setErroGeral(null)
 
-        const encontrados = validarCarro(valores) // 1) validação no front
+        const encontrados = validarCarro(valores)
         if (Object.keys(encontrados).length > 0) {
             setErros(encontrados)
             return
         }
 
+        const dados = montarCarro(valores)
+        if (carro && !houveAlteracao(carro, dados)) {
+            setErroGeral('Nenhuma alteração foi feita. Altere algum campo ou cancele.')
+            return
+        }
+
         setEnviando(true)
         try {
-            await onSubmit(montarCarro(valores))
+            await onSubmit(dados)
         } catch (falha) {
-            // 2) validação do backend (400) volta campo a campo
             setErros(falha.fieldErrors ?? {})
             setErroGeral(falha.message)
         } finally {

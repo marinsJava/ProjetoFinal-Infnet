@@ -4,43 +4,65 @@ import com.acme.cars.model.Usuario;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.JWTVerifier;
 import com.auth0.jwt.algorithms.Algorithm;
+import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.auth0.jwt.interfaces.DecodedJWT;
+import jakarta.annotation.PostConstruct;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Date;
 
 @Service
 public class TokenService {
-    private final String secret = "MY-SUPER-SECRET-1234";
+    private static final Logger log = LoggerFactory.getLogger(TokenService.class);
+    private static final String ISSUER = "ACME.COM";
+    private static final String SEGREDO_DE_DESENVOLVIMENTO_PREFIXO = "dev-only-";
+
+    private final String secret;
+    private final Duration expiracao;
+    private Algorithm algorithm;
+    private JWTVerifier verifier;
+
+    public TokenService(
+            @Value("${app.security.jwt.secret}") String secret,
+            @Value("${app.security.jwt.expiration-minutes:120}") long expiracaoMinutos) {
+        this.secret = secret;
+        this.expiracao = Duration.ofMinutes(expiracaoMinutos);
+    }
+
+    @PostConstruct
+    void iniciar() {
+        if (secret == null || secret.length() < 32) {
+            throw new IllegalStateException("app.security.jwt.secret precisa ter pelo menos 32 caracteres (defina JWT_SECRET).");
+        }
+        if (secret.startsWith(SEGREDO_DE_DESENVOLVIMENTO_PREFIXO)) {
+            log.warn("Usando o segredo JWT de DESENVOLVIMENTO. Em produção defina a variável de ambiente JWT_SECRET.");
+        }
+        this.algorithm = Algorithm.HMAC512(secret);
+        this.verifier = JWT.require(algorithm).withIssuer(ISSUER).build();
+    }
+
     public String generateToken(Usuario usuario) {
-        Algorithm algorithm = Algorithm.HMAC512(secret);
+        Instant agora = Instant.now();
         return JWT.create()
-                .withIssuer("ACME.COM")
+                .withIssuer(ISSUER)
                 .withSubject(usuario.getId().toString())
-                .withExpiresAt(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 24 * 7))
-                .withIssuedAt(LocalDateTime.now().toInstant(ZoneOffset.UTC))
+                .withIssuedAt(agora)
+                .withExpiresAt(Date.from(agora.plus(expiracao)))
                 .withClaim("email", usuario.getEmail())
+                .withClaim("role", usuario.getRole().name())
                 .sign(algorithm);
     }
-    public DecodedJWT isValid(String token) {
-        DecodedJWT decodedJWT;
-        String valid = startsWithBearer(token);
-        Algorithm algorithm = Algorithm.HMAC512(secret);
-        JWTVerifier verifier = JWT.require(algorithm)
-                .withIssuer("ACME.COM")
-                .build();
-        decodedJWT = verifier.verify(valid);
-        return decodedJWT;
+
+    public DecodedJWT verify(String token) throws JWTVerificationException {
+        return verifier.verify(token);
     }
-    public String getUsuario(DecodedJWT decodedJWT) {
-        return decodedJWT.getSubject();
-    }
-    private String startsWithBearer(String token){
-        if(!token.startsWith("Bearer")){
-            throw new IllegalArgumentException("Invalid Token") ;
-        }
-        return token.replace("Bearer", "").trim();
+
+    public Long getUsuarioId(DecodedJWT decodedJWT) {
+        return Long.valueOf(decodedJWT.getSubject());
     }
 }
