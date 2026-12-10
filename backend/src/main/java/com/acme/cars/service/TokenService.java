@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
+import java.util.UUID;
 
 @Service
 public class TokenService {
@@ -51,6 +52,7 @@ public class TokenService {
         return JWT.create()
                 .withIssuer(ISSUER)
                 .withSubject(usuario.getId().toString())
+                .withJWTId(UUID.randomUUID().toString())
                 .withIssuedAt(agora)
                 .withExpiresAt(Date.from(agora.plus(expiracao)))
                 .withClaim("email", usuario.getEmail())

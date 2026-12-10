@@ -4,7 +4,7 @@ import { validarCarro, montarCarro, validarFiltros, houveAlteracao } from './val
 
 const valido = { modelo: ' Golf ', fabricante: 'VW', pais: 'Alemanha', cor: 'Preto', ano: '2020', cavalosDePotencia: '150' }
 
-test('carro válido não gera erros', () => {
+test('carro válido não gera erros.js', () => {
     assert.deepEqual(validarCarro(valido), {})
 })
 

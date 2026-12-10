@@ -15,6 +15,7 @@ export class ApiError extends Error {
 const MENSAGENS = {
     403: 'Você não tem permissão para realizar esta ação.',
     404: 'Registro não encontrado. Ele pode ter sido removido.',
+    409: 'Este registro foi alterado por outra pessoa. Recarregue os dados.',
     500: 'Erro interno no servidor. Tente novamente em instantes.',
 }
 
@@ -122,4 +123,12 @@ export async function login(email, password) {
 
 export async function buscarPerfil() {
     return lerJson(await request('/usuarios/my-profile'))
+}
+
+export async function logout(token) {
+    await request('/usuarios/logout', {
+        method: 'POST',
+        auth: false,
+        headers: { Authorization: `Bearer ${token}` },
+    })
 }

@@ -9,6 +9,6 @@ import java.util.Optional;
 @Builder@AllArgsConstructor@Data
 public class CriteriaRequest {
     Optional<String> modelo;
-    Optional<String> fabicante;
+    Optional<String> fabricante;
     Optional<String> pais;
 }

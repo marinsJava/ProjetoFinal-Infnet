@@ -1,3 +1,10 @@
+import DefinitionList from './DefinitionList'
+
+const DESCRICAO_PERFIL = {
+    ADMIN: 'ADMIN: consulta, cria, edita e exclui',
+    USER: 'USER: somente consulta',
+}
+
 export default function Profile({ usuario, onBack }) {
     return (
         <article className="car-detail">
@@ -11,13 +18,12 @@ export default function Profile({ usuario, onBack }) {
                     <p className="muted">{usuario.cargo}</p>
                 </div>
             </div>
-            <dl>
-                <div><dt>E-mail</dt><dd>{usuario.email}</dd></div>
-                <div>
-                    <dt>Perfil de acesso</dt>
-                    <dd>{usuario.role === 'ADMIN' ? 'ADMIN: consulta, cria, edita e exclui' : 'USER: somente consulta'}</dd>
-                </div>
-            </dl>
+            <DefinitionList
+                itens={[
+                    ['E-mail', usuario.email],
+                    ['Perfil de acesso', DESCRICAO_PERFIL[usuario.role] ?? usuario.role],
+                ]}
+            />
             <div className="actions">
                 <button className="ghost" onClick={onBack}>Voltar ao catálogo</button>
             </div>

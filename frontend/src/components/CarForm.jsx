@@ -50,7 +50,7 @@ export default function CarForm({ carro, onSubmit, onCancel }) {
 
         setEnviando(true)
         try {
-            await onSubmit(dados)
+            await onSubmit(carro ? { ...dados, version: carro.version } : dados)
         } catch (falha) {
             setErros(falha.fieldErrors ?? {})
             setErroGeral(falha.message)

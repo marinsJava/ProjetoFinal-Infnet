@@ -3,6 +3,7 @@ package com.acme.cars.service;
 import com.acme.cars.dto.AuthUserDTO;
 import com.acme.cars.exception.AuthenticationException;
 import com.acme.cars.model.Usuario;
+import com.auth0.jwt.interfaces.DecodedJWT;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -17,6 +18,7 @@ public class SecurityService {
     private final TokenService tokenService;
     private final PasswordEncoder passwordEncoder;
     private final LoginAttemptService loginAttemptService;
+    private final TokenBlacklistService tokenBlacklistService;
 
     private String hashFalso;
 
@@ -39,5 +41,10 @@ public class SecurityService {
         }
         loginAttemptService.registrarSucesso(chave);
         return tokenService.generateToken(usuario.get());
+    }
+
+    public void logout(String token) {
+        DecodedJWT jwt = tokenService.verify(token);
+        tokenBlacklistService.revogar(jwt.getId(), jwt.getExpiresAtAsInstant());
     }
 }

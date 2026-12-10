@@ -1,21 +1,30 @@
 package com.acme.cars.service;
 
+import com.acme.cars.dto.CarroRequest;
+import com.acme.cars.exception.ConflitoException;
 import com.acme.cars.exception.RecursoNaoEncontradoException;
+import com.acme.cars.exception.RequisicaoInvalidaException;
 import com.acme.cars.model.Carro;
 import com.acme.cars.payload.CriteriaRequest;
 import com.acme.cars.repository.CarroRepository;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.criteria.*;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.text.Normalizer;
+import java.util.Objects;
+import java.util.Optional;
 
-@Service@RequiredArgsConstructor
+@Service
+@RequiredArgsConstructor
 public class CarroService {
     private final CarroRepository carroRepository;
     private final EntityManager entityManager;
@@ -23,48 +32,63 @@ public class CarroService {
     public List<Carro> listarTodos() {
         return carroRepository.findAll();
     }
+
     public Carro buscarPorId(Long id) {
         return carroRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Carro não encontrado com id: " + id));
     }
-    public Carro salvar(Carro carro) {
-        return carroRepository.save(carro);
+
+    public Carro criar(CarroRequest request) {
+        return carroRepository.save(request.toEntity());
     }
-    public void deletar(Long id) {
-        carroRepository.findById(id).orElseThrow(() -> new RecursoNaoEncontradoException("Carro não encontrado com id: " + id));
-        carroRepository.deleteById(id);
-    }
-    public Carro atualizar(Long id, Carro carroAtualizado) {
-        if (!carroRepository.existsById(id)) {
-            throw new RecursoNaoEncontradoException("Carro não encontrado com id: " + id);
+
+    @Transactional
+    public Carro atualizar(Long id, CarroRequest request) {
+        if (request.version() == null) {
+            throw new RequisicaoInvalidaException("O campo version é obrigatório para atualizar.");
         }
-        carroAtualizado.setId(id);
-        return carroRepository.save(carroAtualizado);
+        Carro carro = buscarPorId(id);
+        if (!Objects.equals(carro.getVersion(), request.version())) {
+            throw new ConflitoException("Este carro foi alterado por outra pessoa. Recarregue os dados e tente de novo.");
+        }
+        request.applyTo(carro);
+        return carroRepository.saveAndFlush(carro); // flush: a versão nova já volta na resposta
     }
-    public long count(){
+
+    public void deletar(Long id) {
+        carroRepository.delete(buscarPorId(id));
+    }
+
+    public long count() {
         return carroRepository.count();
     }
-    public List<Carro> getAllPaginado(int page, int size){
-        return carroRepository.findAll(PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id"))).stream().toList();
+
+    public List<Carro> getAllPaginado(int page, int size) {
+        return carroRepository.findAll(PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id"))).getContent();
     }
-    public List<Carro> search(CriteriaRequest criteriaRequest){
+
+    public List<Carro> search(CriteriaRequest criteria) {
         CriteriaBuilder cb = entityManager.getCriteriaBuilder();
-        CriteriaQuery<Carro> cq = cb.createQuery(Carro.class);
-        Root<Carro> carro = cq.from(Carro.class);
-        List<Predicate> predicates = new ArrayList<>();
+        CriteriaQuery<Carro> query = cb.createQuery(Carro.class);
+        Root<Carro> root = query.from(Carro.class);
 
-        if(criteriaRequest.getModelo().isPresent()){
-            predicates.add(cb.like(cb.lower(carro.get("modelo")), "%"+criteriaRequest.getModelo().get().toLowerCase()+"%"));
-        }
-        if(criteriaRequest.getFabicante().isPresent()){
-            predicates.add(cb.like(cb.lower(carro.get("fabricante")), "%"+criteriaRequest.getFabicante().get().toLowerCase()+"%"));
-        }
-        if(criteriaRequest.getPais().isPresent()){
+        List<Predicate> filtros = new ArrayList<>();
+        adicionarFiltro(filtros, cb, root, "modelo", criteria.getModelo());
+        adicionarFiltro(filtros, cb, root, "fabricante", criteria.getFabricante());
+        adicionarFiltro(filtros, cb, root, "pais", criteria.getPais());
 
-            predicates.add(cb.like(cb.lower(carro.get("pais")), "%"+criteriaRequest.getPais().get().toLowerCase()+"%"));
-        }
-        cq.where(predicates.toArray(Predicate[]::new));
-        return entityManager.createQuery(cq).getResultList();
+        query.where(filtros.toArray(Predicate[]::new));
+        return entityManager.createQuery(query).getResultList();
     }
 
+    private void adicionarFiltro(List<Predicate> filtros, CriteriaBuilder cb, Root<Carro> root,
+                                 String campo, Optional<String> valor) {
+        valor.map(String::trim).filter(v -> !v.isEmpty()).ifPresent(v ->
+                filtros.add(cb.like(cb.lower(root.<String>get(campo)),
+                        "%" + escaparCuringas(v.toLowerCase()) + "%", '\\')));
+    }
+
+    private static String escaparCuringas(String texto) {
+        return texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
 }

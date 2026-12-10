@@ -1,5 +1,6 @@
 package com.acme.cars.controller;
 
+import com.acme.cars.dto.CarroRequest;
 import com.acme.cars.exception.RequisicaoInvalidaException;
 import com.acme.cars.model.Carro;
 import com.acme.cars.payload.CriteriaRequest;
@@ -7,64 +8,66 @@ import com.acme.cars.service.CarroService;
 import com.acme.cars.service.CsvService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.core.io.FileSystemResource;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import java.io.File;
 import java.net.URI;
 import java.util.List;
 import java.util.Optional;
 
-@RestController  @RequestMapping("/api/carros")
+@RestController
+@RequestMapping("/api/carros")
 @RequiredArgsConstructor
 public class CarroController {
+    private static final int TAMANHO_MAXIMO_FILTRO = 60;
+    private static final int TAMANHO_MAXIMO_PAGINA = 100;
+
     private final CarroService carroService;
     private final CsvService csvService;
 
-
     @GetMapping("/search")
-    public ResponseEntity<List<Carro>> search(
+    public List<Carro> search(
             @RequestHeader(value = "modelo", required = false) Optional<String> modelo,
             @RequestHeader(value = "fabricante", required = false) Optional<String> fabricante,
             @RequestHeader(value = "pais", required = false) Optional<String> pais) {
+        modelo.ifPresent(CarroController::validarFiltro);
+        fabricante.ifPresent(CarroController::validarFiltro);
+        pais.ifPresent(CarroController::validarFiltro);
+        return carroService.search(new CriteriaRequest(modelo, fabricante, pais));
+    }
 
-        CriteriaRequest criteriaRequest = new CriteriaRequest(modelo, fabricante,pais);
-        List<Carro> search = carroService.search(criteriaRequest);
-        return ResponseEntity.ok(search);
-    }
     @GetMapping
-    public ResponseEntity<List<Carro>> listarTodos(@RequestHeader(value = "page", defaultValue = "0") String page,
-                                                   @RequestHeader(value = "size", defaultValue = "10") String size) {
-        HttpHeaders headers = new HttpHeaders();
-        headers.add("X-Total-Count", String.valueOf(carroService.count()));
-        int pagina = Integer.parseInt(page);
-        int tamanho = Integer.parseInt(size);
-        if (pagina < 0 || tamanho < 1 || tamanho > 100) {
-            throw new RequisicaoInvalidaException("page deve ser 0 ou maior e size deve estar entre 1 e 100.");
+    public ResponseEntity<List<Carro>> listarTodos(@RequestHeader(value = "page", defaultValue = "0") int page,
+                                                   @RequestHeader(value = "size", defaultValue = "10") int size) {
+        if (page < 0 || size < 1 || size > TAMANHO_MAXIMO_PAGINA) {
+            throw new RequisicaoInvalidaException(
+                    "page deve ser 0 ou maior e size deve estar entre 1 e " + TAMANHO_MAXIMO_PAGINA + ".");
         }
-        List<Carro> allCarros = carroService.getAllPaginado(pagina, tamanho);
-        return ResponseEntity.ok().headers(headers).body(allCarros);
+        return ResponseEntity.ok()
+                .header("X-Total-Count", String.valueOf(carroService.count()))
+                .body(carroService.getAllPaginado(page, size));
     }
+
     @GetMapping("/{id}")
-    public ResponseEntity<Carro> buscarPorId(@PathVariable Long id) {
-        return ResponseEntity.ok(carroService.buscarPorId(id));
+    public Carro buscarPorId(@PathVariable Long id) {
+        return carroService.buscarPorId(id);
     }
 
     @PostMapping
-    public ResponseEntity<Carro> salvar(@Valid @RequestBody Carro carro) {
-        Carro carroSalvo = carroService.salvar(carro);
+    public ResponseEntity<Carro> criar(@Valid @RequestBody CarroRequest request) {
+        Carro criado = carroService.criar(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
-                .path("/{id}").buildAndExpand(carroSalvo.getId()).toUri();
-        return ResponseEntity.created(location).body(carroSalvo);
+                .path("/{id}").buildAndExpand(criado.getId()).toUri();
+        return ResponseEntity.created(location).body(criado);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Carro> atualizar(@PathVariable Long id, @Valid @RequestBody Carro carroAtualizado) {
-        return ResponseEntity.ok(carroService.atualizar(id, carroAtualizado));
+    public Carro atualizar(@PathVariable Long id, @Valid @RequestBody CarroRequest request) {
+        return carroService.atualizar(id, request);
     }
 
     @DeleteMapping("/{id}")
@@ -72,14 +75,20 @@ public class CarroController {
         carroService.deletar(id);
         return ResponseEntity.noContent().build();
     }
+
     @GetMapping("/export-cars")
-    public ResponseEntity<FileSystemResource> exportCharacters() {
-        String filePath = "carros.csv";
-        csvService.generate(filePath);
-        File file = new File(filePath);
-        FileSystemResource fileSystemResource = new FileSystemResource(file);
+    public ResponseEntity<byte[]> exportar() {
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=" + file.getName())
-                .body(fileSystemResource);
+                .contentType(new MediaType("text", "csv", java.nio.charset.StandardCharsets.UTF_8))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename("carros.csv").build().toString())
+                .body(csvService.gerar());
+    }
+
+    private static void validarFiltro(String valor) {
+        if (valor.length() > TAMANHO_MAXIMO_FILTRO) {
+            throw new RequisicaoInvalidaException(
+                    "Cada filtro deve ter no máximo " + TAMANHO_MAXIMO_FILTRO + " caracteres.");
+        }
     }
 }

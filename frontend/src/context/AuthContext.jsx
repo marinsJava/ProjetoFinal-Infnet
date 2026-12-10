@@ -1,22 +1,27 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { buscarPerfil, definirAoExpirarSessao, login } from '../services/api'
+import { buscarPerfil, definirAoExpirarSessao, login, logout } from '../services/api'
+import { useInactivityLogout } from '../hooks/useInactivityLogout'
 import { lerExpiracao, lerToken, limparToken, salvarToken, tokenExpirado } from '../services/auth'
 
 const AuthContext = createContext(null)
+const INATIVIDADE_MS = 15 * 60 * 1000
+const MSG_EXPIROU = 'Sua sessão expirou. Faça login novamente.'
 
 export function AuthProvider({ children }) {
     const [usuario, setUsuario] = useState(null)
     const [verificando, setVerificando] = useState(true)
     const [aviso, setAviso] = useState(null)
 
-    const sair = useCallback((motivo = null) => {
+    const sair = useCallback((motivo = null, { notificarServidor = true } = {}) => {
+        const token = lerToken()
         limparToken()
         setUsuario(null)
         setAviso(motivo)
+        if (notificarServidor && token) logout(token).catch(() => {}) // melhor esforço
     }, [])
 
     useEffect(() => {
-        definirAoExpirarSessao(() => sair('Sua sessão expirou. Faça login novamente.'))
+        definirAoExpirarSessao(() => sair(MSG_EXPIROU, { notificarServidor: false }))
         return () => definirAoExpirarSessao(null)
     }, [sair])
 
@@ -38,9 +43,11 @@ export function AuthProvider({ children }) {
         const exp = lerExpiracao(lerToken() ?? '')
         if (exp === null) return undefined
         const espera = Math.max(0, exp - Date.now())
-        const timer = setTimeout(() => sair('Sua sessão expirou. Faça login novamente.'), espera)
+        const timer = setTimeout(() => sair(MSG_EXPIROU, { notificarServidor: false }), espera)
         return () => clearTimeout(timer)
     }, [usuario, sair])
+
+    useInactivityLogout(Boolean(usuario), INATIVIDADE_MS, () => sair('Sessão encerrada por inatividade.'))
 
     const entrar = useCallback(async (email, senha) => {
         const token = await login(email, senha)

@@ -40,7 +40,6 @@ class SecurityIntegrationTest {
         return "Bearer " + JsonPath.read(corpo, "$.token");
     }
 
-
     @Test
     @DisplayName("Sem token, rota protegida devolve 401 em JSON")
     void semTokenDevolve401() throws Exception {
@@ -200,6 +199,59 @@ class SecurityIntegrationTest {
     void rotaDesconhecidaEhNegada() throws Exception {
         mockMvc.perform(get("/h2-console")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/actuator/env")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Logout revoga o token no servidor: ele deixa de funcionar mesmo antes de expirar")
+    void logoutRevogaOToken() throws Exception {
+        String token = login("daffy@acme.com", "senha123");
+        mockMvc.perform(get("/api/carros").header(HttpHeaders.AUTHORIZATION, token)).andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/usuarios/logout").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isNoContent());
+
+        // O mesmo token (como se alguém tivesse uma cópia) não vale mais.
+        mockMvc.perform(get("/api/carros").header(HttpHeaders.AUTHORIZATION, token)).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/usuarios/my-profile").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/usuarios/logout").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Logout de uma sessão não derruba as outras sessões do mesmo usuário")
+    void logoutRevogaSoOTokenUsado() throws Exception {
+        String sessaoA = login("elmer@acme.com", "senha123");
+        String sessaoB = login("elmer@acme.com", "senha123");
+
+        mockMvc.perform(post("/api/usuarios/logout").header(HttpHeaders.AUTHORIZATION, sessaoA))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/carros").header(HttpHeaders.AUTHORIZATION, sessaoA)).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/carros").header(HttpHeaders.AUTHORIZATION, sessaoB)).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Logout sem token devolve 401")
+    void logoutExigeToken() throws Exception {
+        mockMvc.perform(post("/api/usuarios/logout")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Exportação CSV: baixa como anexo, em memória, e exige login")
+    void exportacaoCsv() throws Exception {
+        mockMvc.perform(get("/api/carros/export-cars")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/carros/export-cars").header(HttpHeaders.AUTHORIZATION, login("roadrunner@acme.com", "senha123")))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, containsString("carros.csv")))
+                .andExpect(content().contentTypeCompatibleWith("text/csv"))
+                .andExpect(content().string(containsString("MODELO")));
+    }
+
+    @Test
+    @DisplayName("Rota inexistente em /api, sem token, devolve 401 (nada é revelado)")
+    void rotaInexistente() throws Exception {
+        mockMvc.perform(get("/api/nada")).andExpect(status().isUnauthorized());
     }
 
     @Test

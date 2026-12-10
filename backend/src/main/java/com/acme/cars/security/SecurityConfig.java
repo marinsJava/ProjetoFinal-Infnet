@@ -1,5 +1,7 @@
 package com.acme.cars.security;
 
+import com.acme.cars.dto.ErroResponse;
+import com.acme.cars.service.TokenBlacklistService;
 import com.acme.cars.service.TokenService;
 import com.acme.cars.service.UsuarioService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -25,10 +27,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.time.Instant;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 @Configuration
 @EnableWebSecurity
@@ -39,9 +38,9 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http, TokenService tokenService,
-                                    UsuarioService usuarioService, ObjectMapper mapper) throws Exception {
+                                    UsuarioService usuarioService, TokenBlacklistService blacklist,
+                                    ObjectMapper mapper) throws Exception {
         http
-
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -49,15 +48,16 @@ public class SecurityConfig {
                 .logout(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()          // preflight do CORS
                         .requestMatchers(HttpMethod.POST, "/api/usuarios/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/usuarios/my-profile").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/usuarios/logout").authenticated()
                         .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/carros/**").hasAnyRole("USER", "ADMIN")
-                        .requestMatchers("/api/carros/**").hasRole("ADMIN")
-                        .anyRequest().denyAll())
+                        .requestMatchers("/api/carros/**").hasRole("ADMIN")               // POST, PUT, DELETE
+                        .anyRequest().denyAll())                                          // o que não foi listado é negado
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint((req, res, ex) -> escrever(mapper, res, 401,
                                 "Autenticação necessária ou sessão expirada. Faça login novamente."))
@@ -65,8 +65,10 @@ public class SecurityConfig {
                                 "Você não tem permissão para realizar esta ação.")))
                 .headers(h -> h
                         .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'"))
-                        .referrerPolicy(r -> r.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)))
-                .addFilterBefore(new JwtAuthenticationFilter(tokenService, usuarioService),
+                        .referrerPolicy(r -> r.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
+                        // HSTS: o navegador passa a exigir HTTPS neste domínio (só é enviado em respostas HTTPS)
+                        .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31_536_000)))
+                .addFilterBefore(new JwtAuthenticationFilter(tokenService, usuarioService, blacklist),
                         UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
@@ -97,14 +99,9 @@ public class SecurityConfig {
 
     private static void escrever(ObjectMapper mapper, HttpServletResponse res, int status, String mensagem)
             throws java.io.IOException {
-        Map<String, Object> corpo = new LinkedHashMap<>();
-        corpo.put("status", status);
-        corpo.put("message", mensagem);
-        corpo.put("errors", Map.of());
-        corpo.put("timestamp", Instant.now().toString());
         res.setStatus(status);
         res.setContentType(MediaType.APPLICATION_JSON_VALUE);
         res.setCharacterEncoding("UTF-8");
-        mapper.writeValue(res.getWriter(), corpo);
+        mapper.writeValue(res.getWriter(), ErroResponse.of(status, mensagem));
     }
 }
