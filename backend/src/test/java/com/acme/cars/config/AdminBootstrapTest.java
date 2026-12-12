@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-class AdminBootstrapTest {
+class   AdminBootstrapTest {
 
     private final UsuarioRepository repo = mock(UsuarioRepository.class);
     private final PasswordEncoder encoder = new BCryptPasswordEncoder();

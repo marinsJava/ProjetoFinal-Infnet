@@ -70,11 +70,9 @@ export default function LoginForm() {
 
             <details className="dev-hint">
                 <summary>Usuários de teste (apenas desenvolvimento)</summary>
-                <p>Senha de todos: <code>senha123</code></p>
+                <p>Senha de todos: <code>SenhaForteAdmin123</code></p>
                 <ul>
                     <li><code>wile@acme.com</code> · ADMIN (consulta, cria, edita e exclui)</li>
-                    <li><code>bugs@acme.com</code> · ADMIN</li>
-                    <li><code>roadrunner@acme.com</code> · USER (somente consulta)</li>
                 </ul>
             </details>
         </form>
