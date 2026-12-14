@@ -52,7 +52,7 @@ class SecurityIntegrationTest {
     @Test
     @DisplayName("Login válido devolve token que libera a consulta")
     void loginValidoLiberaAcesso() throws Exception {
-        String token = login("roadrunner@acme.com", "senha123");
+        String token = login("roadrunner@acme.com", "SenhaForteAdmin123");
         mockMvc.perform(get("/api/carros").header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isOk());
     }
@@ -88,7 +88,7 @@ class SecurityIntegrationTest {
     @Test
     @DisplayName("Token adulterado ou inventado devolve 401")
     void tokenInvalidoDevolve401() throws Exception {
-        String token = login("elmer@acme.com", "senha123");
+        String token = login("elmer@acme.com", "SenhaForteAdmin123");
         mockMvc.perform(get("/api/carros").header(HttpHeaders.AUTHORIZATION, token + "x"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/carros").header(HttpHeaders.AUTHORIZATION, "Bearer abc.def.ghi"))
@@ -134,7 +134,7 @@ class SecurityIntegrationTest {
     @Test
     @DisplayName("USER consulta, mas não cria nem exclui (403)")
     void userNaoAltera() throws Exception {
-        String token = login("roadrunner@acme.com", "senha123");
+        String token = login("roadrunner@acme.com", "SenhaForteAdmin123");
         mockMvc.perform(get("/api/carros/1").header(HttpHeaders.AUTHORIZATION, token)).andExpect(status().isOk());
         mockMvc.perform(post("/api/carros").header(HttpHeaders.AUTHORIZATION, token)
                         .contentType(MediaType.APPLICATION_JSON).content(CARRO))
@@ -147,7 +147,7 @@ class SecurityIntegrationTest {
     @Test
     @DisplayName("ADMIN cria carros")
     void adminCria() throws Exception {
-        String token = login("wile@acme.com", "senha123");
+        String token = login("wile@acme.com", "SenhaForteAdmin123");
         mockMvc.perform(post("/api/carros").header(HttpHeaders.AUTHORIZATION, token)
                         .contentType(MediaType.APPLICATION_JSON).content(CARRO))
                 .andExpect(status().isCreated());
@@ -156,20 +156,20 @@ class SecurityIntegrationTest {
     @Test
     @DisplayName("Lista de usuários: ADMIN vê, USER recebe 403")
     void listaDeUsuariosSoParaAdmin() throws Exception {
-        mockMvc.perform(get("/api/usuarios").header(HttpHeaders.AUTHORIZATION, login("roadrunner@acme.com", "senha123")))
+        mockMvc.perform(get("/api/usuarios").header(HttpHeaders.AUTHORIZATION, login("roadrunner@acme.com", "SenhaForteAdmin123")))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/usuarios").header(HttpHeaders.AUTHORIZATION, login("wile@acme.com", "senha123")))
+        mockMvc.perform(get("/api/usuarios").header(HttpHeaders.AUTHORIZATION, login("wile@acme.com", "SenhaForteAdmin123")))
                 .andExpect(status().isOk());
     }
 
     @Test
     @DisplayName("Nenhuma resposta de usuário contém senha ou hash")
     void senhaNuncaApareceNasRespostas() throws Exception {
-        String admin = login("wile@acme.com", "senha123");
+        String admin = login("wile@acme.com", "SenhaForteAdmin123");
         mockMvc.perform(get("/api/usuarios").header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(jsonPath("$[0].password").doesNotExist())
                 .andExpect(content().string(not(containsString("$2a$"))))
-                .andExpect(content().string(not(containsString("senha123"))));
+                .andExpect(content().string(not(containsString("SenhaForteAdmin123"))));
         mockMvc.perform(get("/api/usuarios/my-profile").header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("wile@acme.com"))
@@ -186,7 +186,7 @@ class SecurityIntegrationTest {
     @Test
     @DisplayName("Respostas trazem cabeçalhos de segurança e proíbem cache")
     void cabecalhosDeSeguranca() throws Exception {
-        mockMvc.perform(get("/api/carros").header(HttpHeaders.AUTHORIZATION, login("bugs@acme.com", "senha123")))
+        mockMvc.perform(get("/api/carros").header(HttpHeaders.AUTHORIZATION, login("bugs@acme.com", "SenhaForteAdmin123")))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andExpect(header().string("X-Frame-Options", "DENY"))
                 .andExpect(header().string("Referrer-Policy", "no-referrer"))
@@ -204,7 +204,7 @@ class SecurityIntegrationTest {
     @Test
     @DisplayName("Logout revoga o token no servidor: ele deixa de funcionar mesmo antes de expirar")
     void logoutRevogaOToken() throws Exception {
-        String token = login("daffy@acme.com", "senha123");
+        String token = login("daffy@acme.com", "SenhaForteAdmin123");
         mockMvc.perform(get("/api/carros").header(HttpHeaders.AUTHORIZATION, token)).andExpect(status().isOk());
 
         mockMvc.perform(post("/api/usuarios/logout").header(HttpHeaders.AUTHORIZATION, token))
@@ -221,8 +221,8 @@ class SecurityIntegrationTest {
     @Test
     @DisplayName("Logout de uma sessão não derruba as outras sessões do mesmo usuário")
     void logoutRevogaSoOTokenUsado() throws Exception {
-        String sessaoA = login("elmer@acme.com", "senha123");
-        String sessaoB = login("elmer@acme.com", "senha123");
+        String sessaoA = login("elmer@acme.com", "SenhaForteAdmin123");
+        String sessaoB = login("elmer@acme.com", "SenhaForteAdmin123");
 
         mockMvc.perform(post("/api/usuarios/logout").header(HttpHeaders.AUTHORIZATION, sessaoA))
                 .andExpect(status().isNoContent());
@@ -241,7 +241,7 @@ class SecurityIntegrationTest {
     @DisplayName("Exportação CSV: baixa como anexo, em memória, e exige login")
     void exportacaoCsv() throws Exception {
         mockMvc.perform(get("/api/carros/export-cars")).andExpect(status().isUnauthorized());
-        mockMvc.perform(get("/api/carros/export-cars").header(HttpHeaders.AUTHORIZATION, login("roadrunner@acme.com", "senha123")))
+        mockMvc.perform(get("/api/carros/export-cars").header(HttpHeaders.AUTHORIZATION, login("roadrunner@acme.com", "SenhaForteAdmin123")))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, containsString("carros.csv")))
                 .andExpect(content().contentTypeCompatibleWith("text/csv"))
